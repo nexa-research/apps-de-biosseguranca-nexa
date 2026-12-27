@@ -13,7 +13,7 @@ button{background:var(--v);color:var(--a);border:0;border-radius:6px;padding:10p
 @media print{body{background:#fff;color:#000}fieldset{background:none;border:1px solid #999;break-inside:avoid}button{display:none}#res{position:static;background:none}}
 </style></head><body><main>
 <h1>Inspeção Prévia de Biossegurança</h1><p>Laboratório de análises clínicas. Não registre dados de pacientes nem nomes de trabalhadores.</p>
-<label>Setor ou bancada<input id="setor"></label><label>Data<input id="data" type="date"></label>
+<label>Setor ou bancada<input id="setor" autocomplete="off"></label><label>Data<input id="data" type="date"></label>
 <div id="res" aria-live="polite"></div><div id="itens"></div>
 <button id="b5">Gerar plano 5W2H</button><button id="csv">Baixar planilha (CSV)</button><button id="pr">Baixar PDF</button><button id="zera">Nova inspeção</button>
 <section id="plano" aria-live="polite"></section><p><small>Lista inicial para adaptar ao POP, ao PGR e à avaliação de risco do serviço. Confira a NR-32 e as normas da Anvisa vigentes. O resultado não substitui a avaliação profissional.</small></p>
