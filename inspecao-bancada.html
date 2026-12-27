@@ -1,0 +1,55 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Inspeção Prévia de Biossegurança | NEXA</title>
+<style>
+:root{--a:#061523;--b:#103347;--v:#62f0a0;--t:#edf7fa;--r:#ffb4a9}
+body{margin:0;background:var(--a);color:var(--t);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px}
+fieldset{border:0;background:var(--b);border-radius:8px;margin:0 0 10px;padding:12px}
+fieldset.f{outline:2px solid var(--r)}legend{float:left;width:100%;margin-bottom:8px}
+.o{clear:both;display:flex;gap:16px;flex-wrap:wrap}
+input:not([type=radio]),textarea{box-sizing:border-box;width:100%;padding:8px;margin:4px 0 8px;font:inherit;border-radius:6px;border:1px solid #789}
+button{background:var(--v);color:var(--a);border:0;border-radius:6px;padding:10px 14px;font-weight:700;margin:4px 4px 4px 0;cursor:pointer}
+.c{color:var(--r);font-weight:700}#res{position:sticky;top:0;background:var(--a);padding:10px 0;border-bottom:2px solid var(--v);z-index:1}
+.p{display:none}small{opacity:.85}
+@media print{body{background:#fff;color:#000}fieldset{background:none;border:1px solid #999;break-inside:avoid}button{display:none}#res{position:static;background:none}}
+</style></head><body><main>
+<h1>Inspeção Prévia de Biossegurança</h1><p>Laboratório de análises clínicas. Não registre dados de pacientes nem nomes de trabalhadores.</p>
+<label>Setor ou bancada<input id="setor"></label><label>Data<input id="data" type="date"></label>
+<div id="res" aria-live="polite"></div><div id="itens"></div>
+<button id="b5">Gerar plano 5W2H</button><button id="csv">Baixar planilha (CSV)</button><button id="pr">Baixar PDF</button><button id="zera">Nova inspeção</button>
+<section id="plano" aria-live="polite"></section><p><small>Lista inicial para adaptar ao POP, ao PGR e à avaliação de risco do serviço. Confira a NR-32 e as normas da Anvisa vigentes. O resultado não substitui a avaliação profissional.</small></p>
+</main><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><script>
+const I=[["Coletor de perfurocortantes rígido, próximo e abaixo do limite de enchimento",1],["Agulhas descartadas sem reencape ou desconexão manual",1],["EPI adequado à atividade disponível, íntegro e em uso",1],["Sem alimentos, bebidas, cosméticos ou adornos na área",0],["Lavatório com água, sabonete líquido e papel toalha",0],["Cabine de segurança biológica, quando necessária, com certificação em dia",1],["Centrífuga usada com tampas ou caçapas de segurança",1],["Frascos químicos rotulados e FDS acessível",0],["Resíduos segregados e identificados",0],["Procedimento de derramamento e acidente acessível e conhecido",1]];
+const K="nexa:inspecao",$=s=>document.querySelector(s);let S={};
+try{S=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+I.forEach(([t,c],i)=>{const f=document.createElement("fieldset");f.id="f"+i;
+f.innerHTML=`<legend>${i+1}. ${t}${c?' <span class="c">(crítico)</span>':''}</legend><div class="o">`+["Conforme","Não conforme","Não se aplica"].map(o=>`<label><input type="radio" name="r${i}" data-k="r${i}" value="${o}"> ${o}</label>`).join("")+`</div><div class="p"><label>Ação corretiva<textarea data-k="a${i}"></textarea></label><label>Responsável (função)<input data-k="q${i}"></label><label>Prazo<input type="date" data-k="d${i}"></label><label>Como será feito<textarea data-k="h${i}"></textarea></label><label>Quanto custa (R$)<input data-k="m${i}"></label></div>`;$("#itens").append(f)});
+function calc(){let c=0,n=0,na=0,cr=0;I.forEach(([t,x],i)=>{const v=S["r"+i],bad=v==="Não conforme";if(v==="Conforme")c++;if(bad){n++;cr+=x}if(v==="Não se aplica")na++;$("#f"+i).classList.toggle("f",bad&&!!x);$("#f"+i+" .p").style.display=bad?"block":"none"});
+const falta=I.length-c-n-na;$("#res").innerHTML=`<strong>Conformidade: ${c+n?Math.round(c/(c+n)*100)+"%":"sem dados"}</strong> (${c} de ${c+n} itens aplicáveis)${falta?`<br>Faltam ${falta} itens: resultado parcial.`:""}${cr?`<br><span class="c">${cr} falha(s) crítica(s): avaliar ação imediata.</span>`:""}`}
+document.querySelectorAll("input,textarea").forEach(e=>{const k=e.dataset.k||e.id;if(e.type==="radio")e.checked=S[k]===e.value;else e.value=S[k]||"";e.oninput=e.onchange=()=>{S[k]=e.value;save();calc()}});
+const q=v=>{v=String(v||"");if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+$("#csv").onclick=()=>{const L=[["Setor","Data","Item","Crítico","Situação","Ação","Responsável","Prazo"],...I.map(([t,c],i)=>{const b=S["r"+i]==="Não conforme";return[S.setor,S.data,t,c?"Sim":"Não",S["r"+i]||"Sem resposta",b?S["a"+i]:"",b?S["q"+i]:"",b?S["d"+i]:""]})];
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+L.map(l=>l.map(q).join(";")).join("\r\n")],{type:"text/csv"}));a.download="inspecao.csv";a.click()};
+$("#pr").onclick=()=>{if(!window.jspdf){alert("Não foi possível carregar o gerador de PDF. Verifique a internet e recarregue a página.");return}
+const d=new jspdf.jsPDF();let y=18;
+const w=(t,n)=>{d.setFontSize(n||11);d.splitTextToSize(t,180).forEach(l=>{if(y>282){d.addPage();y=18}d.text(l,15,y);y+=6})};
+w("Inspeção Prévia de Biossegurança",16);w("Setor: "+(S.setor||"não informado")+"   Data: "+(S.data||"não informada"));
+w($("#res").innerText);y+=4;
+I.forEach(([t,c],i)=>{const v=S["r"+i]||"Sem resposta";w((i+1)+". "+t+(c?" (crítico)":""));w("Situação: "+v);
+if(v==="Não conforme")w("Ação: "+(S["a"+i]||"-")+" | Responsável: "+(S["q"+i]||"-")+" | Prazo: "+(S["d"+i]||"-"));y+=3});
+d.save("inspecao-bancada.pdf")};
+let z=0;$("#zera").onclick=e=>{if(!z){z=1;e.target.textContent="Clique de novo para apagar tudo";return}try{localStorage.removeItem(K)}catch(x){}S={};document.querySelectorAll("input,textarea").forEach(x=>{if(x.type==="radio")x.checked=false;else x.value=""});z=0;e.target.textContent="Nova inspeção";calc()};
+const plano=()=>I.flatMap(([t,c],i)=>S["r"+i]!=="Não conforme"?[]:[[c,[["O quê (What)",S["a"+i]],["Por quê (Why)","Não conformidade"+(c?" crítica":"")+": "+t],["Onde (Where)",S.setor],["Quando (When)",(S["d"+i]||"").split("-").reverse().join("/")],["Quem (Who)",S["q"+i]],["Como (How)",S["h"+i]],["Quanto custa (How much)",S["m"+i]]].map(([k,v])=>[k,v||"A definir"])]]).sort((a,b)=>b[0]-a[0]);
+$("#b5").onclick=()=>{const box=$("#plano"),P=plano();box.textContent="";
+const el=(tag,txt,pai)=>{const e=document.createElement(tag);e.textContent=txt;(pai||box).append(e);return e};
+el("h2","Plano de ação 5W2H");if(!P.length){el("p","Marque pelo menos um item como \"Não conforme\" para gerar o plano.");box.scrollIntoView();return}
+P.forEach(([c,L],n)=>{const f=el("fieldset","");if(c)f.className="f";el("h3","Ação "+(n+1),f);L.forEach(([k,v])=>el("p",k+": "+v,f))});
+el("button","Baixar 5W2H em PDF").onclick=()=>{if(!window.jspdf){alert("Verifique a internet e recarregue a página.");return}
+const d=new jspdf.jsPDF();let y=18;const w=(t,z)=>{d.setFontSize(z||11);d.splitTextToSize(t,180).forEach(l=>{if(y>282){d.addPage();y=18}d.text(l,15,y);y+=6})};
+w("Plano de ação 5W2H",16);w("Data da inspeção: "+(S.data||"não informada"));
+P.forEach(([c,L],n)=>{y+=4;w("Ação "+(n+1),13);L.forEach(([k,v])=>w(k+": "+v))});d.save("plano-5w2h.pdf")};
+box.scrollIntoView()};
+$("main").addEventListener("input",()=>$("#plano").textContent="");
+$("#zera").addEventListener("click",()=>$("#plano").textContent="");
+calc();
+</script></body></html>
